@@ -327,16 +327,21 @@ ikuai> exit                       # 退出
 
 ## 🛠️ Shell 补全
 
-安装后可以开启命令补全，提升效率：
+> 💡 **使用一键脚本安装的用户无需手动配置，安装时已自动开启补全。**
+
+手动配置（或切换 Shell 后重新生成）：
 
 ```bash
-# Bash
+# Bash（需要先创建目录）
+mkdir -p ~/.local/share/bash-completion/completions
 ikuai-cli completion bash > ~/.local/share/bash-completion/completions/ikuai-cli
 
-# Zsh（macOS 默认）
+# Zsh（macOS 默认，需要先创建目录）
+mkdir -p ~/.zsh/completions
 ikuai-cli completion zsh > ~/.zsh/completions/_ikuai-cli
 
-# Fish
+# Fish（需要先创建目录）
+mkdir -p ~/.config/fish/completions
 ikuai-cli completion fish > ~/.config/fish/completions/ikuai-cli.fish
 
 # PowerShell

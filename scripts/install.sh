@@ -3,7 +3,7 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/ikuaios/ikuai-cli/main/scripts/install.sh | sh
-#   curl -fsSL ... | sh -s -- --version v1.0.5
+#   curl -fsSL ... | sh -s -- --version v1.0.2
 #   curl -fsSL ... | sh -s -- --dir ~/.local/bin
 
 set -eu
@@ -12,18 +12,19 @@ REPO="ikuaios/ikuai-cli"
 BINARY="ikuai-cli"
 INSTALL_DIR="${HOME}/.local/bin"
 VERSION=""
+AUTO_COMPLETION=1
 
 # ── Parse flags ──────────────────────────────────────────────────────
 while [ $# -gt 0 ]; do
   case "$1" in
-    --version)  VERSION="$2"; shift 2 ;;
-    --dir)      INSTALL_DIR="$2"; shift 2 ;;
+    --version)        VERSION="$2"; shift 2 ;;
+    --dir)            INSTALL_DIR="$2"; shift 2 ;;
+    --no-completion)  AUTO_COMPLETION=0; shift ;;
     -h|--help)
-      echo "Usage: install.sh [--version vX.Y.Z] [--dir /path]"
+      echo "Usage: install.sh [--version vX.Y.Z] [--dir /path] [--no-completion]"
       exit 0 ;;
     *) echo "Unknown flag: $1"; exit 1 ;;
-  esac
-done
+  esacdone
 
 # ── Detect OS / Arch ────────────────────────────────────────────────
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
@@ -83,16 +84,60 @@ chmod +x "${INSTALL_DIR}/${BINARY}"
 
 echo ""
 echo "✓ ${BINARY} ${VERSION} installed to ${INSTALL_DIR}/${BINARY}"
-echo ""
 
-# Remind user to add to PATH if needed
+# ── Auto-configure shell completion ──────────────────────────────────
+SHELL_NAME="$(basename "$SHELL")"
+COMPLETION_SETUP=""
+
+if [ "$AUTO_COMPLETION" = "1" ] && command -v "${INSTALL_DIR}/${BINARY}" >/dev/null 2>&1; then
+  case "$SHELL_NAME" in
+    zsh)
+      COMP_DIR="${HOME}/.zsh/completions"
+      mkdir -p "$COMP_DIR"
+      "${INSTALL_DIR}/${BINARY}" completion zsh > "${COMP_DIR}/_ikuai-cli"
+      # Ensure fpath includes completions dir
+      if ! grep -q "fpath.*completions" "${HOME}/.zshrc" 2>/dev/null; then
+        echo '' >> "${HOME}/.zshrc"
+        echo '# ikuai-cli completions' >> "${HOME}/.zshrc"
+        echo "fpath+=(\"$COMP_DIR\")" >> "${HOME}/.zshrc"
+      fi
+      COMPLETION_SETUP="Zsh 补全已配置 ✅"
+      ;;
+    bash)
+      COMP_DIR="${HOME}/.local/share/bash-completion/completions"
+      mkdir -p "$COMP_DIR"
+      "${INSTALL_DIR}/${BINARY}" completion bash > "${COMP_DIR}/ikuai-cli"
+      COMPLETION_SETUP="Bash 补全已配置 ✅"
+      ;;
+    fish)
+      COMP_DIR="${HOME}/.config/fish/completions"
+      mkdir -p "$COMP_DIR"
+      "${INSTALL_DIR}/${BINARY}" completion fish > "${COMP_DIR}/ikuai-cli.fish"
+      COMPLETION_SETUP="Fish 补全已配置 ✅"
+      ;;
+    *)
+      COMPLETION_SETUP="(跳过: 不支持的 Shell: $SHELL_NAME，手动运行: ${BINARY} completion)"
+      ;;
+  esac
+fi
+
+# ── Remind user to add to PATH if needed ─────────────────────────────
+echo ""
 case ":${PATH}:" in
   *":${INSTALL_DIR}:"*) ;;
-  *) echo "Add to PATH: export PATH=\"${INSTALL_DIR}:\$PATH\""
-     echo "" ;;
+  *) echo "⚠ 请将以下内容添加到你的 Shell 配置文件中:"
+     echo ""
+     echo "  export PATH=\"${INSTALL_DIR}:\$PATH\""
+     echo "";;
 esac
 
-echo "Get started:"
+if [ -n "$COMPLETION_SETUP" ]; then
+  echo "🎯 $COMPLETION_SETUP"
+fi
+
+echo ""
+echo "开始使用:"
 echo "  ${BINARY} auth set-url https://192.168.9.1"
 echo "  ${BINARY} auth set-token <your-token>"
 echo "  ${BINARY} auth status"
+echo ""
