@@ -1,0 +1,11 @@
+# Build artifacts
+dist/
+/ikuai-cli
+.gocache/
+*.test
+*.out
+coverage.out
+.DS_Store
+
+# Privacy / local config
+.workbuddy/
